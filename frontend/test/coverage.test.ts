@@ -76,6 +76,7 @@ describe("frontend coverage workflow", () => {
     await assert.rejects(enrollDevice(account, { ...testDevice(60), color: " " }, photos(), code.code), /device color/);
     await assert.rejects(enrollDevice(account, testDevice(60), photos(), ""), /capture code/);
     await assert.rejects(enrollDevice(account, { ...testDevice(60), imei: "" }, photos(), code.code), /15-digit IMEI/, "a phone needs its IMEI");
+    await assert.rejects(enrollDevice(account, { ...testDevice(60), imei: "123456789011111" }, photos(), code.code), /last digit doesn't check out/);
     await assert.rejects(enrollDevice(account, { ...testDevice(60), type: undefined }, photos(), code.code), /kind of device/);
   });
 

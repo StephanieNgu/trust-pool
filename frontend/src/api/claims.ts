@@ -103,6 +103,9 @@ export function validateDeviceDetails(device: DeviceDetails): DeviceDetails {
   const result: DeviceDetails = { type: device.type };
   const imei = device.imei?.replace(/[\s-]/g, "") ?? "";
   if (imei || device.type === "phone") {
+    if (/^\d{15}$/.test(imei) && !isValidImei(imei)) {
+      throw new Error("That IMEI has 15 digits, but its last digit doesn't check out, so there is probably a typo. Copy it from the phone: dial *#06# or look in Settings > About.");
+    }
     if (!isValidImei(imei)) throw new Error("Enter the 15-digit IMEI. On a phone, dial *#06# or look in Settings > About.");
     result.imei = imei;
   }
