@@ -179,7 +179,7 @@ export function JuryVotePanel({ claim, account, chainTimestamp, evidenceVerified
       <button className="primary full" type="button" disabled={disabled || !evidenceVerified || typeof units === "string" || noteMissing} onClick={() => void commit()}>{busy ? "Sealing…" : "Seal my vote"}</button>
       {typeof units === "string" && amount !== "" && <p className="notice warning">{units}</p>}
       {chainTimestamp === null && <p className="notice warning">Synchronizing the latest blockchain time…</p>}
-      {!commitOpen && <p className="notice warning">The voting window is closed.</p>}
+      {!commitOpen && <p className="notice warning">The voting window has closed, so you can no longer vote on this claim. The no-show penalty is taken from your stake when the claim is tallied.</p>}
     </> : <>
       <h3>{revealOpen ? "Reveal your vote" : "Vote sealed"}</h3>
       {storedSecret ? <p>You sealed {formatAmount(storedSecret.amount, tokenDecimals)} {tokenSymbol}{storedSecret.note ? <> with the note “{storedSecret.note}”</> : null}. This browser keeps an encrypted copy for the reveal.</p>
@@ -188,7 +188,7 @@ export function JuryVotePanel({ claim, account, chainTimestamp, evidenceVerified
           <label htmlFor="vote-amount">Amount you sealed</label>
           <div className="amount-input"><input id="vote-amount" type="number" min="0" step="any" value={amount} disabled={busy} onChange={(event) => setAmount(event.target.value)} /><span>{tokenSymbol}</span></div>
         </>}
-      {revealOpen ? <button className="primary full" type="button" disabled={busy} onClick={() => void reveal()}>{busy ? "Revealing…" : "Reveal my vote"}</button> : <p className="notice">Reveal opens once every juror has voted or the voting deadline passes.</p>}
+      {revealOpen ? <button className="primary full" type="button" disabled={busy} onClick={() => void reveal()}>{busy ? "Revealing…" : "Reveal my vote"}</button> : claim.jury?.canTally ? <p className="notice warning">The reveal window has closed, so this vote is not counted. The no-show penalty is taken from your stake when the claim is tallied.</p> : <p className="notice">Reveal opens once every juror has voted or the voting deadline passes.</p>}
     </>}
     {feedback && <p className="notice" role="status">{feedback}</p>}
     {error && <p className="notice warning" role="alert">{error}</p>}

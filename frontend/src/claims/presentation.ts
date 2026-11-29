@@ -14,6 +14,17 @@ export const CLAIM_STATE_COPY: Record<ClaimState, string> = {
   Expired: "Expired",
 };
 
+/**
+ * The status chip for a claim. A claim stays in Voting on-chain until the keeper tallies it, which
+ * can be a minute after the last reveal or the reveal deadline; showing "Voting" then contradicts
+ * the vote panel, which already says voting is over. `canTally` (from the backend) marks that gap.
+ */
+export function claimStatusLabel(claim: { state: ClaimState; jury?: { canTally: boolean; revealOpen?: boolean } | null }): string {
+  if (claim.state === "Voting" && claim.jury?.canTally) return "Tallying votes";
+  if (claim.state === "Voting" && claim.jury?.revealOpen) return "Revealing votes";
+  return CLAIM_STATE_COPY[claim.state];
+}
+
 /** The claim list filter: most members only need to tell live claims from finished ones. */
 export type ClaimFilter = "All" | "Open" | "Closed";
 export const CLAIM_FILTERS: { value: ClaimFilter; label: string }[] = [

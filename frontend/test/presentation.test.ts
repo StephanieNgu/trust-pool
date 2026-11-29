@@ -1,8 +1,8 @@
 // The claim list filter and juror labels.
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 import type { ClaimState } from "../src/api";
-import { jurorLabel, matchesClaimFilter } from "../src/claims/presentation";
+import { claimStatusLabel, jurorLabel, matchesClaimFilter } from "../src/claims/presentation";
 
 describe("claim list filter", () => {
   const open: ClaimState[] = ["Submitted", "JuryPending", "Voting", "Offered", "Approved"];
@@ -52,4 +52,13 @@ describe("demo-only randomness label", async () => {
     assert.ok(!isLocalRandomness("1"));
     assert.ok(!isLocalRandomness(null));
   });
+});
+
+test("a Voting claim whose votes can be tallied reads as tallying, not voting", () => {
+  assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: false } }), "Voting");
+  assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: true } }), "Tallying votes");
+  assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: false, revealOpen: true } }), "Revealing votes");
+  assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: true, revealOpen: true } }), "Tallying votes");
+  assert.equal(claimStatusLabel({ state: "Offered", jury: { canTally: false } }), "Offer made");
+  assert.equal(claimStatusLabel({ state: "JuryPending", jury: null }), "Selecting jury");
 });

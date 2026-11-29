@@ -110,7 +110,14 @@ async function main() {
 
   // Keep the production/default rules, but remove the waiting period from local UI testing, and on a
   // testnet also shorten every window so a full claim (jury, votes, offer) fits in a demo.
-  const overrides = local ? { waitingPeriod: 0 } : network.name === "sepolia" ? TESTNET_PARAMS : {};
+  // DEMO_JURY_SIZE=3 seats smaller local juries (quorum 2), so a class demo has fewer role switches.
+  const demoJury = local && process.env.DEMO_JURY_SIZE ? Number(process.env.DEMO_JURY_SIZE) : null;
+  if (demoJury !== null && !(Number.isInteger(demoJury) && demoJury >= 1 && demoJury <= 5)) {
+    throw new Error("DEMO_JURY_SIZE must be a whole number from 1 to 5.");
+  }
+  const overrides = local
+    ? { waitingPeriod: 0, ...(demoJury ? { jurySize: demoJury, quorum: Math.floor(demoJury / 2) + 1 } : {}) }
+    : network.name === "sepolia" ? TESTNET_PARAMS : {};
 
   // Finish an earlier run from this wallet that stopped partway, rather than paying for it all again.
   let partial = null;

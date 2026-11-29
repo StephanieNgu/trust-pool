@@ -4,6 +4,17 @@ Milestone 3 feedback: the backend keeper owned the mock randomness seed and so c
 selection. Trust Pool now draws every jury from **Chainlink VRF v2.5**. This page explains what that
 guarantees, how it runs locally and on Sepolia, and how it is tested.
 
+
+## Live on Sepolia
+
+Claim #1 on the Sepolia deployment (`deployments/sepolia.json`), with a jury of 3:
+
+- Claim filed, which sends the VRF request: https://sepolia.etherscan.io/tx/0x7358b5688c14f7e0e61bc9b597bf35b17085b209074720895b3ddb6bdf7c57de
+- Seed delivered by Chainlink's VRF coordinator, in its own transaction: https://sepolia.etherscan.io/tx/0x7591e013e8686a92db53343eafd3fab734d2888fae4c655efd554d95d8e9f290
+- Jury seated from that seed with `seatJury`: https://sepolia.etherscan.io/tx/0xdce383c356f29aa2d0aa637a2e9c8c5854bfd3e0c6dddbb7c9bd4b7dd05be6b3
+
+The seed is public (`JuryModule.seedOf(1)` and the `SeedReceived` and `JurySelected` events), so anyone can recompute the draw. On 26 Nov 2026 a later claim on the same deployment went the whole way: jury drawn by Chainlink, three votes revealed, the median offer accepted, receipt submitted and paid out.
+
 ## How a jury is drawn
 
 ```mermaid
