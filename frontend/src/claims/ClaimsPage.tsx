@@ -73,6 +73,7 @@ export function ClaimsPage({ account, ready, overview, draft, onDraftChange, foc
   }, [account]);
   const [claims, setClaims] = useState<ClaimView[]>([]);
   const [loadingClaims, setLoadingClaims] = useState(false);
+  const claimsInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
@@ -100,16 +101,21 @@ export function ClaimsPage({ account, ready, overview, draft, onDraftChange, foc
     setClaimsError("");
     if (!account || !ready) return () => { active = false; };
     setLoadingClaims(true);
+    claimsInFlight.current = true;
     void getClaimsForMember(account)
       .then((items) => { if (active) setClaims(items.filter((claim) => matchesClaimFilter(claim.state, stateFilter))); })
       .catch((cause) => { if (active) setClaimsError(message(cause)); })
-      .finally(() => { if (active) setLoadingClaims(false); });
+      .finally(() => { claimsInFlight.current = false; if (active) setLoadingClaims(false); });
     return () => { active = false; };
   }, [account, ready, claimRefresh, stateFilter]);
 
   useEffect(() => {
     if (!account || !ready) return;
-    const timer = window.setInterval(() => setClaimRefresh((value) => value + 1), 10_000);
+    const timer = window.setInterval(() => {
+      // Refresh only once the last load is done (see ClaimDetail): on a slow RPC a new request would
+      // discard the one still running.
+      if (!claimsInFlight.current) setClaimRefresh((value) => value + 1);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [account, ready]);
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getClaim, type ClaimDetailView, type ClaimJury } from "../api";
 import { readChainTimestamp } from "../contracts/jury";
 import { cancelStalledClaim, executeClaimPayout, finalizeClaim } from "../contracts/claims";
@@ -85,14 +85,17 @@ export function ClaimDetail({ claimId, account, tokenDecimals, tokenSymbol, enab
   const [resolutionFeedback, setResolutionFeedback] = useState("");
   const [resolutionError, setResolutionError] = useState("");
 
+  const loadInFlight = useRef(false);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
+    loadInFlight.current = true;
     void getClaim(claimId)
       .then((value) => { if (active) setClaim(value); })
       .catch((cause) => { if (active) setError(errorText(cause)); })
-      .finally(() => { if (active) setLoading(false); });
+      .finally(() => { loadInFlight.current = false; if (active) setLoading(false); });
     setChainTimeError("");
     void readChainTimestamp()
       .then((value) => { if (active) setChainTimestamp(value); })
@@ -105,7 +108,11 @@ export function ClaimDetail({ claimId, account, tokenDecimals, tokenSymbol, enab
   }, [account, claimId]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setRefresh((value) => value + 1), 10_000);
+    const timer = window.setInterval(() => {
+      // Refresh only once the last load is done. On a slow RPC a load can outlast the 10 s tick, and
+      // a new request would discard the one still running, so the page never finished loading.
+      if (!loadInFlight.current) setRefresh((value) => value + 1);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, []);
 

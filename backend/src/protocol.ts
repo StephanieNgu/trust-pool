@@ -105,7 +105,45 @@ export async function claimCount(c: ProtocolContracts): Promise<number> {
   return Number(await c.claimManager.claimCount());
 }
 
+/**
+ * Claim views read at the current block, shared between requests. One page load asks for the same
+ * claims several times (the claim, its device's earlier claims, the jury queue, notifications, the
+ * evidence access check), and each view takes about 30 eth_calls. On a rate-limited RPC that made a
+ * claim page take longer than the app waits. A view can only change in a new block, so a view is
+ * reused until the chain moves on; concurrent requests share one read.
+ */
+const viewCache = new WeakMap<ProtocolContracts, Map<number, { block: number; view: Promise<ClaimView | null> }>>();
+
+async function currentBlock(c: ProtocolContracts): Promise<number | null> {
+  const provider = c.claimManager.runner?.provider;
+  if (!provider) return null;
+  return provider.getBlockNumber();
+}
+
 export async function getClaimView(c: ProtocolContracts, claimId: number): Promise<ClaimView | null> {
+  const block = await currentBlock(c);
+  if (block === null) return readClaimView(c, claimId);
+  let cache = viewCache.get(c);
+  if (!cache) viewCache.set(c, (cache = new Map()));
+  const hit = cache.get(claimId);
+  if (hit && hit.block === block) return hit.view;
+  const view = readClaimView(c, claimId);
+  cache.set(claimId, { block, view });
+  // Never keep a failed read: the next request tries again.
+  view.catch(() => {
+    if (cache.get(claimId)?.view === view) cache.delete(claimId);
+  });
+  return view;
+}
+
+/** Ids of the claims filed before `claimId` on the same device, newest first. One call per claim. */
+export async function earlierClaimIdsOnDevice(c: ProtocolContracts, claimId: number, deviceIdHash: string): Promise<number[]> {
+  const ids = Array.from({ length: claimId - 1 }, (_, i) => claimId - 1 - i);
+  const devices = await Promise.all(ids.map((id) => c.claimManager.deviceOfClaim(id) as Promise<string>));
+  return ids.filter((_, i) => devices[i].toLowerCase() === deviceIdHash.toLowerCase());
+}
+
+async function readClaimView(c: ProtocolContracts, claimId: number): Promise<ClaimView | null> {
   const claim = await c.claimManager.getClaim(claimId);
   const state = CLAIM_STATES[Number(claim.state)];
   if (state === "None") return null;
