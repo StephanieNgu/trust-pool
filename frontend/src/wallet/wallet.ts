@@ -14,7 +14,10 @@ const localDemoProvider = isDevBuild ? createLocalDemoProvider() : null;
 
 export function getInjectedProvider(): InjectedEthereumProvider | null {
   const demoRequested = isDevBuild && new URLSearchParams(window.location.search).get("demo") === "1";
-  return window.ethereum ?? (demoRequested ? localDemoProvider : null);
+  // ?demo=1 uses the built-in local accounts even when MetaMask is installed, so the class demo
+  // needs no wallet setup and no network switch.
+  if (demoRequested && localDemoProvider) return localDemoProvider;
+  return window.ethereum ?? null;
 }
 
 export async function readWalletSnapshot(): Promise<WalletSnapshot> {
