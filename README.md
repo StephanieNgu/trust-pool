@@ -130,6 +130,32 @@ npm run seed:demo     # terminal 2 again: five covered, staked members
 npm run dev           # terminal 4: open http://127.0.0.1:5173/?demo=1 as Account 0
 ```
 
+### Class demo (local chain, about 3 minutes)
+
+The fastest way to show a whole claim. Nothing waits on a timer: reveals open as soon as every
+juror has committed, the keeper tallies once everyone has revealed, and the offer can be accepted
+at once. `DEMO_JURY_SIZE=3` seats juries of 3 (quorum 2) instead of 5, so there are fewer role
+switches.
+
+```powershell
+npm run chain                                        # terminal 1
+$env:DEMO_JURY_SIZE="3"; npm run deploy:local        # terminal 2
+npm run dev:backend                                  # terminal 3
+npm run seed:demo                                    # terminal 2 again
+npm run dev                                          # terminal 4: http://127.0.0.1:5173/?demo=1
+```
+
+1. As **Account 0**: Get coverage (photos with the capture code), then file a claim on **Claims**.
+2. The keeper answers the local VRF request within seconds and seats 3 of Accounts 1 to 5. The claim
+   page lists them.
+3. Switch the **Demo role** to each juror: **Jury Queue**, open the claim, open the evidence, seal a
+   vote. Once the last one is sealed, switch back through them and reveal.
+4. Back as Account 0: accept the offer, upload a receipt, and the keeper pays out.
+
+Local jury draws use Chainlink's mock coordinator and are labelled "Demo only". To show the real
+draw, open the Sepolia links in [docs/vrf.md](docs/vrf.md): Chainlink's own transaction delivering
+the seed, and the jury seated from it.
+
 ### Notifications
 
 The bell in the top bar and the **Needs your attention** list on the dashboard show what each wallet

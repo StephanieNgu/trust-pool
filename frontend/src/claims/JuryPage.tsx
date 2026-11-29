@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getClaimsForJuror, type ClaimView, type DashboardOverview } from "../api";
 import { JuryDuty } from "../member/JuryDuty";
 import { ClaimDetail } from "./ClaimDetail";
-import { CLAIM_FILTERS, CLAIM_STATE_COPY, type ClaimFilter, matchesClaimFilter, dateTime, formatAmount } from "./presentation";
+import { CLAIM_FILTERS, claimStatusLabel, type ClaimFilter, matchesClaimFilter, dateTime, formatAmount } from "./presentation";
 
 interface JuryPageProps {
   account: string | null;
@@ -96,7 +96,7 @@ export function JuryPage({ account, ready, overview, focusClaim, onAuthenticated
     <div className="jury-queue">{account && claims.map((claim) => {
       const task = jurorTask(claim, account);
       return <article className="jury-card" key={claim.id}>
-        <div className="claim-item-heading"><div><span>CLAIM #{claim.id}</span><h3>{formatAmount(claim.amount, overview?.tokenDecimals ?? 6)} {overview?.tokenSymbol ?? "mUSDC"}</h3></div><span className={`claim-status state-${claim.state.toLowerCase()}`}>{CLAIM_STATE_COPY[claim.state]}</span></div>
+        <div className="claim-item-heading"><div><span>CLAIM #{claim.id}</span><h3>{formatAmount(claim.amount, overview?.tokenDecimals ?? 6)} {overview?.tokenSymbol ?? "mUSDC"}</h3></div><span className={`claim-status state-${claim.state.toLowerCase()}`}>{claimStatusLabel(claim)}</span></div>
         <p>Submitted {dateTime(claim.submittedAt)}</p>
         <div className={task.includes("required") ? "jury-action required" : "jury-action"}>{task}</div>
         {jurorDeadline(claim, account) && <p className="jury-deadline">{jurorDeadline(claim, account)}</p>}

@@ -9,7 +9,7 @@ import { ReceiptPanel } from "./ReceiptPanel";
 import { EvidenceViewer } from "./EvidenceViewer";
 import { DemoRandomnessNote } from "./DemoRandomnessNote";
 import { EarlierClaims } from "./EarlierClaims";
-import { CLAIM_STATE_COPY, dateTime, jurorLabel, formatAmount } from "./presentation";
+import { claimStatusLabel, dateTime, jurorLabel, formatAmount } from "./presentation";
 
 interface ClaimDetailProps {
   claimId: string;
@@ -149,7 +149,7 @@ export function ClaimDetail({ claimId, account, tokenDecimals, tokenSymbol, enab
   return <section className="claims-panel claim-detail" aria-label={`Claim ${claim.id} details`}>
     <div className="claims-panel-heading"><div><button className="text-button detail-back" type="button" onClick={onBack}>← Back to list</button><h2>Claim #{claim.id}</h2></div><button className="text-button" type="button" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>Refresh</button></div>
     {error && <p className="notice warning" role="alert">{error}</p>}
-    <div className="detail-hero"><div><span className="eyebrow">REQUESTED PAYOUT</span><strong>{formatAmount(claim.amount, tokenDecimals)} <small>{tokenSymbol}</small></strong></div><span className={`claim-status state-${claim.state.toLowerCase()}`}>{CLAIM_STATE_COPY[claim.state]}</span></div>
+    <div className="detail-hero"><div><span className="eyebrow">REQUESTED PAYOUT</span><strong>{formatAmount(claim.amount, tokenDecimals)} <small>{tokenSymbol}</small></strong></div><span className={`claim-status state-${claim.state.toLowerCase()}`}>{claimStatusLabel(claim)}</span></div>
 
     <dl className="detail-grid">
       <div><dt>Policy</dt><dd>#{claim.policyId}</dd></div>

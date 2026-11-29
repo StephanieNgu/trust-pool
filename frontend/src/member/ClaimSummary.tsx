@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getClaimsForMember, type ClaimView } from "../api";
-import { CLAIM_STATE_COPY, dateTime, formatAmount } from "../claims/presentation";
+import { claimStatusLabel, dateTime, formatAmount } from "../claims/presentation";
 
 interface ClaimSummaryProps {
   account: string;
@@ -60,7 +60,7 @@ export function ClaimSummary({ account, ready, refresh, openClaimId, canFile, to
       <p className="muted">If your device is damaged, lost or stolen, file a claim with photos. A jury of {jurySize} members decides how much to pay.</p>
       {canFile && <button className="primary" type="button" onClick={onFileClaim}>File a claim</button>}
     </> : <>
-      <div className="claim-summary-heading"><h3>Claim #{claim.id}</h3><span className={`claim-status state-${claim.state.toLowerCase()}`}>{CLAIM_STATE_COPY[claim.state]}</span></div>
+      <div className="claim-summary-heading"><h3>Claim #{claim.id}</h3><span className={`claim-status state-${claim.state.toLowerCase()}`}>{claimStatusLabel(claim)}</span></div>
       <p className="claim-summary-status">{statusLine(claim, tokenDecimals, tokenSymbol)}</p>
       {step && <p className="notice">{step}</p>}
       <small className="muted">Filed {dateTime(claim.submittedAt)}{claims.length > 1 ? ` · ${claims.length} claims in all` : ""}</small>
