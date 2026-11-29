@@ -19,7 +19,7 @@ import {
 import type { Keeper } from "./keeper";
 import { getMemberHistory, LogIndex } from "./history";
 import { buildNotifications } from "./notifications";
-import { getClaimView, getMemberView, getPoolView, getPremiumView, listClaims, type ClaimView } from "./protocol";
+import { earlierClaimIdsOnDevice, getClaimView, getMemberView, getPoolView, getPremiumView, listClaims, type ClaimView } from "./protocol";
 
 export interface AppDeps {
   deployment: Deployment;
@@ -324,8 +324,8 @@ export function createApp(deps: AppDeps) {
    */
   async function earlierClaimsOf(claim: ClaimView) {
     if (!claim.deviceIdHash) return [];
-    const all = await listClaims(contracts);
-    const earlier = all.filter((e) => e.deviceIdHash === claim.deviceIdHash && Number(e.id) < Number(claim.id));
+    const ids = await earlierClaimIdsOnDevice(contracts, Number(claim.id), claim.deviceIdHash);
+    const earlier = (await Promise.all(ids.map((id) => getClaimView(contracts, id)))).filter((e): e is ClaimView => e !== null);
     return Promise.all(
       earlier.map(async (e) => {
         const available = await evidence.has(e.evidenceHash);

@@ -26,7 +26,9 @@ interface ApiRequestOptions extends RequestInit {
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { timeoutMs = 10_000, headers, ...requestOptions } = options;
+  // 30 s: on a rate-limited public RPC (Alchemy's free tier) reads that fan out over every claim take
+  // well over 10 s, and a request cut off early is retried by the next refresh and never finishes.
+  const { timeoutMs = 30_000, headers, ...requestOptions } = options;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getClaimsForJuror, type ClaimView, type DashboardOverview } from "../api";
 import { JuryDuty } from "../member/JuryDuty";
 import { ClaimDetail } from "./ClaimDetail";
@@ -46,6 +46,7 @@ export function JuryPage({ account, ready, overview, focusClaim, onAuthenticated
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [stateFilter, setStateFilter] = useState<ClaimFilter>("All");
+  const loadInFlight = useRef(false);
 
   useEffect(() => {
     setClaims([]);
@@ -62,16 +63,21 @@ export function JuryPage({ account, ready, overview, focusClaim, onAuthenticated
     setError("");
     if (!account || !ready) return () => { active = false; };
     setLoading(true);
+    loadInFlight.current = true;
     void getClaimsForJuror(account)
       .then((items) => { if (active) setClaims(items.filter((claim) => matchesClaimFilter(claim.state, stateFilter))); })
       .catch((cause) => { if (active) setError(errorText(cause)); })
-      .finally(() => { if (active) setLoading(false); });
+      .finally(() => { loadInFlight.current = false; if (active) setLoading(false); });
     return () => { active = false; };
   }, [account, ready, refresh, stateFilter]);
 
   useEffect(() => {
     if (!account || !ready) return;
-    const timer = window.setInterval(() => setRefresh((value) => value + 1), 10_000);
+    const timer = window.setInterval(() => {
+      // Refresh only once the last load is done (see ClaimDetail): on a slow RPC a new request would
+      // discard the one still running.
+      if (!loadInFlight.current) setRefresh((value) => value + 1);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [account, ready]);
 

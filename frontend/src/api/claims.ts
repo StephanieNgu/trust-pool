@@ -265,7 +265,9 @@ export async function getClaimsForJuror(address: string, state?: ClaimState): Pr
 
 export function getClaim(claimId: string): Promise<ClaimDetailView> {
   if (!/^\d+$/.test(claimId) || claimId === "0") throw new Error("Claim id must be a positive integer.");
-  return apiRequest<ClaimDetailView>(`/api/claims/${claimId}`);
+  // A claim's detail reads its jury and the device's earlier claims from the chain, which takes a
+  // while on a rate-limited public RPC; the default 10 s cut it off and the page never loaded.
+  return apiRequest<ClaimDetailView>(`/api/claims/${claimId}`, { timeoutMs: 60_000 });
 }
 
 /**
