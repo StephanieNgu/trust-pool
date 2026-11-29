@@ -19,8 +19,9 @@ export const CLAIM_STATE_COPY: Record<ClaimState, string> = {
  * can be a minute after the last reveal or the reveal deadline; showing "Voting" then contradicts
  * the vote panel, which already says voting is over. `canTally` (from the backend) marks that gap.
  */
-export function claimStatusLabel(claim: { state: ClaimState; jury?: { canTally: boolean } | null }): string {
+export function claimStatusLabel(claim: { state: ClaimState; jury?: { canTally: boolean; revealOpen?: boolean } | null }): string {
   if (claim.state === "Voting" && claim.jury?.canTally) return "Tallying votes";
+  if (claim.state === "Voting" && claim.jury?.revealOpen) return "Revealing votes";
   return CLAIM_STATE_COPY[claim.state];
 }
 

@@ -57,6 +57,8 @@ describe("demo-only randomness label", async () => {
 test("a Voting claim whose votes can be tallied reads as tallying, not voting", () => {
   assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: false } }), "Voting");
   assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: true } }), "Tallying votes");
+  assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: false, revealOpen: true } }), "Revealing votes");
+  assert.equal(claimStatusLabel({ state: "Voting", jury: { canTally: true, revealOpen: true } }), "Tallying votes");
   assert.equal(claimStatusLabel({ state: "Offered", jury: { canTally: false } }), "Offer made");
   assert.equal(claimStatusLabel({ state: "JuryPending", jury: null }), "Selecting jury");
 });

@@ -23,7 +23,10 @@ function jurorTask(claim: ClaimView, account: string) {
   const juror = jury?.jurors.find((item) => item.address.toLowerCase() === account.toLowerCase());
   if (!jury || !juror) return "Unavailable";
   if (claim.state !== "Voting") return "Review complete";
+  // revealOpen with no commitment means the commit window has closed: this juror missed the vote.
+  if (!juror.committed && jury.revealOpen) return "Vote missed";
   if (!juror.committed) return "Commit required";
+  if (!juror.revealed && jury.canTally) return "Reveal missed";
   if (!juror.revealed && jury.revealOpen) return "Reveal required";
   if (!juror.revealed) return "Waiting for reveal";
   return "Vote revealed";
@@ -34,6 +37,7 @@ function jurorDeadline(claim: ClaimView, account: string): string | null {
   const jury = claim.jury;
   const juror = jury?.jurors.find((item) => item.address.toLowerCase() === account.toLowerCase());
   if (!jury || !juror || claim.state !== "Voting") return null;
+  if ((!juror.committed && jury.revealOpen) || (!juror.revealed && jury.canTally)) return "Not counted. The no-show penalty is taken from your stake when the claim is tallied.";
   if (!juror.committed && jury.commitDeadline) return `Vote by ${dateTime(jury.commitDeadline)}`;
   if (!juror.revealed && jury.revealDeadline) return `${jury.revealOpen ? "Reveal" : "Reveals close"} by ${dateTime(jury.revealDeadline)}`;
   return null;
