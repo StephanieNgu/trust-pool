@@ -30,17 +30,14 @@ const DEFAULT_PARAMS = {
 };
 
 /**
- * Public-testnet parameters. Sepolia can't fast-forward time like the local chain, so the multi-day
- * windows become minutes, and the jury is 3 (quorum 2) so a small team can seat one with real wallets.
+ * Public-testnet parameters. The claim windows are the production ones (DEFAULT_PARAMS), so testers
+ * on Sepolia get the real timing: 2 days to commit, 1 to reveal, 2 to answer an offer, 30 for the
+ * receipt, and a 1-day randomness timeout. Only two things differ from production: no waiting period,
+ * so a new tester can file a claim straight away, and a jury of 3 (quorum 2), so a small team can
+ * seat one with real wallets.
  */
 const TESTNET_PARAMS = {
   waitingPeriod: 0,
-  commitPeriod: 15 * 60,
-  revealPeriod: 15 * 60,
-  responsePeriod: 15 * 60,
-  // Chainlink normally answers in 1 to 3 minutes; after an hour a stalled claim can be cancelled.
-  randomnessTimeout: 60 * 60,
-  receiptPeriod: 24 * 60 * 60,
   jurySize: 3,
   quorum: 2,
 };

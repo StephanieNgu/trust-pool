@@ -32,16 +32,16 @@ The web app reads the chain id and contract addresses from `GET /api/config`, so
 
 ## Testnet parameters
 
-Sepolia can't fast-forward time, so `scripts/deploy.js` applies `TESTNET_PARAMS` from `scripts/lib/deployContracts.js`:
+On Sepolia, `scripts/deploy.js` applies `TESTNET_PARAMS` from `scripts/lib/deployContracts.js`. The claim windows are the production ones; only the waiting period and the jury size differ:
 
 | Parameter | Default | Sepolia |
 |---|---|---|
 | Waiting period | 7 days | 0 |
 | Jury size / quorum | 5 / 3 | 3 / 2 |
-| Commit window, reveal window | 2 days, 1 day | 15 min, 15 min |
-| Claimant response window | 2 days | 15 min |
-| Randomness timeout | 1 day | 1 hour |
-| Receipt window | 30 days | 1 day |
+| Commit window, reveal window | 2 days, 1 day | 2 days, 1 day |
+| Claimant response window | 2 days | 2 days |
+| Randomness timeout | 1 day | 1 day |
+| Receipt window | 30 days | 30 days |
 
 All other parameters (premiums, stakes, bonds, the 20% payout cap) are the defaults. The deploy seeds the pool with 5,000 mUSDC. Members get their own test mUSDC from the token's public faucet: the dashboard button gives 1,000 mUSDC, once per wallet per day.
 
@@ -119,7 +119,7 @@ To run a jury draw from the command line, use `npx hardhat run scripts/sepolia-v
 | `RPC_URL` | secret | HTTPS Sepolia endpoint |
 | `KEEPER_PRIVATE_KEY` | secret | Without it the keeper is off on Sepolia, and claims then have to be advanced by hand from the UI |
 | `EVIDENCE_ENCRYPTION_KEY` | secret | 32 bytes, hex or base64. Required on any non-local chain |
-| `KEEPER_INTERVAL_MS` | `60000` | 60 s keeps the RPC use inside Alchemy's free tier. Windows are 15 min, so this is plenty |
+| `KEEPER_INTERVAL_MS` | `60000` | 60 s keeps the RPC use inside Alchemy's free tier. Windows are days long, so this is plenty |
 | `LOG_BLOCK_RANGE` | `10` | Alchemy's free tier allows 10 blocks per `eth_getLogs`; the backend reads history in chunks from the deploy block (needs PR #38) |
 | `STATIC_DIR` | `/app/dist/frontend` | Set in the image; serves the web app at `/` |
 | `EVIDENCE_DIR`, `ACCOUNTS_DIR` | `/var/data/evidence`, `/var/data/accounts` | Ephemeral on the free plan; on a paid plan mount a disk here |
@@ -178,7 +178,7 @@ On demo day, open `/api/health`, the keeper address on Etherscan and the VRF sub
 - **The free plan can't carry a live demo.** On 26 Nov it answered most requests with 429 or 503 (from Render's front end; the backend never sends either), it sleeps after 15 idle minutes, and every restart or redeploy wipes `/var/data`. A restart wiped an open claim's evidence, which locked its jurors out of voting in the app. Keep the hosted service as a public link people can try, and run it from a laptop when you need Sepolia in the app (see [Run the service on a laptop](#run-the-service-on-a-laptop)). Starter with a 1 GB disk at `/var/data` (about $7.25 a month) would fix the sleeping and the wipes. The container runs as `node`, though, and a mounted disk is owned by root, so check that the backend can write to it before relying on it. On-chain state (policies, claims, payouts) is never affected by any of this.
 - **Keep it awake.** A free uptime monitor (for example UptimeRobot) that requests `/api/health` every 5 minutes stops the free service sleeping, so the keeper keeps running. One always-on service fits inside Render's 750 free hours a month.
 - **History catch-up after a restart.** With Alchemy's free tier (10 blocks per `eth_getLogs`), the backend has to read the event history from the deploy block again after every restart, in about 7,200 blocks a day. It starts in the background at boot and logs `[history] indexed N events in S s` when it's done. Until then, only the Account history panel waits; everything else works straight away.
-- **Sepolia itself.** Faucets rate-limit, and Chainlink VRF can occasionally be slow. Claims can be cancelled after the 1-hour randomness timeout.
+- **Sepolia itself.** Faucets rate-limit, and Chainlink VRF can occasionally be slow. Claims can be cancelled after the 1-day randomness timeout.
 - **MockStablecoin.** Anyone can mint 1,000 a day from the faucet, so pool numbers on the testnet mean nothing economically.
 
 ## Cost
