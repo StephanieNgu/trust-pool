@@ -63,4 +63,37 @@ describe("RateLimitedProvider", () => {
     assert.equal(maxInFlight, 2);
     provider.destroy();
   });
+
+  it("tries a rate-limited request on the fallback RPC before backing off", async () => {
+    let fallbackRequests = 0;
+    const fallback = createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        fallbackRequests++;
+        const payload = JSON.parse(body);
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: payload.id, result: "0x20" }));
+      });
+    }).listen(0);
+    await new Promise((resolve) => fallback.once("listening", resolve));
+    const fallbackUrl = `http://127.0.0.1:${(fallback.address() as AddressInfo).port}`;
+    // A long backoff, so the test would time out if it waited instead of using the fallback.
+    const provider = new RateLimitedProvider(url, { baseDelayMs: 60_000, fallbackUrl });
+    try {
+      await provider.getNetwork();
+      limitedLeft = 1;
+      requests = 0;
+      assert.equal(await provider.getBlockNumber(), 32, "the fallback's answer");
+      assert.equal(requests, 1);
+      assert.equal(fallbackRequests, 1);
+      limitedLeft = 0;
+      assert.equal(await provider.getBalance(`0x${"1".padStart(40, "0")}`), 16n, "the main RPC answers when it is not limited");
+      assert.equal(fallbackRequests, 1);
+    } finally {
+      provider.destroy();
+      fallback.closeAllConnections();
+      fallback.close();
+    }
+  });
 });

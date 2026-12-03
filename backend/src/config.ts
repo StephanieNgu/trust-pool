@@ -5,6 +5,12 @@ export interface Config {
   rpcUrl: string;
   /** Most RPC requests in flight at once; keeps a free RPC tier under its per-second limit. */
   rpcMaxConcurrency: number;
+  /** A second RPC on the same chain. A request the main RPC rate-limits is tried here before backing off. */
+  rpcFallbackUrl: string | null;
+  /** Batch contract reads through Multicall3 where it is deployed (Sepolia, mainnet). On by default. */
+  multicall: boolean;
+  /** An RPC just for the account history's eth_getLogs reads, or null to use `rpcUrl`. */
+  logsRpcUrl: string | null;
   deploymentFile: string;
   evidenceDir: string;
   /** 32-byte evidence encryption key, or null to use (and create if needed) `evidenceKeyFile`. */
@@ -57,6 +63,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: int(env.PORT, 3000, "PORT"),
     rpcUrl: env.RPC_URL || "http://127.0.0.1:8545",
     rpcMaxConcurrency: int(env.RPC_MAX_CONCURRENCY, 4, "RPC_MAX_CONCURRENCY"),
+    rpcFallbackUrl: env.RPC_FALLBACK_URL || null,
+    multicall: flag(env.MULTICALL, true),
+    logsRpcUrl: env.LOGS_RPC_URL || null,
     deploymentFile: resolve(env.DEPLOYMENT_FILE || "deployments/localhost.json"),
     evidenceDir: resolve(env.EVIDENCE_DIR || "data/evidence"),
     evidenceKey: env.EVIDENCE_ENCRYPTION_KEY || null,

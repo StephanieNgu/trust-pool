@@ -37,6 +37,11 @@ export interface AppDeps {
   /** Most blocks one eth_getLogs call may cover (free RPC tiers cap it); unlimited by default. */
   logBlockRange?: number | null;
   /**
+   * Where the account history reads its logs (eth_getLogs and block times), if not `provider`. Lets a
+   * free RPC with a wider eth_getLogs range carry the history while the main RPC answers everything else.
+   */
+  logsProvider?: Provider;
+  /**
    * Read the event history in the background at startup and then every this many ms, so the first
    * history request after a (re)start doesn't wait for it. With a small LOG_BLOCK_RANGE on a public
    * RPC, catching up from the deploy block can take minutes. Omit to read on demand only.
@@ -77,7 +82,7 @@ export function createApp(deps: AppDeps) {
   const { deployment, provider, contracts, evidence, keeper } = deps;
   const captures = deps.captures ?? new CaptureChallenges();
   const accounts = deps.accounts ?? new AccountStore();
-  const logs = new LogIndex(provider, deployment.addresses, { fromBlock: deployment.startBlock, maxRange: deps.logBlockRange });
+  const logs = new LogIndex(deps.logsProvider ?? provider, deployment.addresses, { fromBlock: deployment.startBlock, maxRange: deps.logBlockRange });
   if (deps.warmLogsEveryMs) {
     let first = true;
     const warm = () => {
@@ -222,7 +227,7 @@ export function createApp(deps: AppDeps) {
    */
   app.get("/api/members/:address/history", async (req, res) => {
     const address = parseAddress(req.params.address, "address");
-    res.json({ history: await getMemberHistory(provider, deployment.addresses, address, logs) });
+    res.json({ history: await getMemberHistory(deps.logsProvider ?? provider, deployment.addresses, address, logs) });
   });
 
   app.get("/api/members/:address/notifications", async (req, res) => {
