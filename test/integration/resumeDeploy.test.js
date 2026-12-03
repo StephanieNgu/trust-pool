@@ -78,7 +78,7 @@ describe("Resuming an interrupted deployment", function () {
     expect(await ctx.pool.jury()).to.equal(partial.existing.jury);
     expect(await ctx.jury.claimManager()).to.equal(cm);
     expect(await ctx.randomness.consumer()).to.equal(partial.existing.jury);
-    expect(await ctx.claimManager.responsePeriod()).to.equal(TESTNET_PARAMS.responsePeriod);
+    expect(await ctx.claimManager.responsePeriod()).to.equal(ctx.params.responsePeriod);
 
     expect(await findPartialDeployment(wallet, { subscriptionId: vrf.subscriptionId })).to.equal(null);
   });
