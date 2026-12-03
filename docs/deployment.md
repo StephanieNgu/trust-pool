@@ -117,6 +117,9 @@ To run a jury draw from the command line, use `npx hardhat run scripts/sepolia-v
 |---|---|---|
 | `DEPLOYMENT_FILE` | `/app/deployments/sepolia.json` | Set in the image and in `render.yaml` |
 | `RPC_URL` | secret | HTTPS Sepolia endpoint |
+| `RPC_FALLBACK_URL` | optional secret | A second free Sepolia endpoint (another provider). Requests `RPC_URL` rate-limits are tried here first, which roughly doubles the free capacity |
+| `LOGS_RPC_URL` | optional | An endpoint just for the account history's `eth_getLogs`. With one that allows a wider range, raise `LOG_BLOCK_RANGE` to its cap and the history catch-up after a restart takes far fewer calls |
+| `MULTICALL` | default (`true`) | Contract reads go out in batches through Multicall3 (deployed on Sepolia at `0xcA11bde05977b3631167028862bE2a173976CA11`). `false` reads one call at a time, as before |
 | `KEEPER_PRIVATE_KEY` | secret | Without it the keeper is off on Sepolia, and claims then have to be advanced by hand from the UI |
 | `EVIDENCE_ENCRYPTION_KEY` | secret | 32 bytes, hex or base64. Required on any non-local chain |
 | `KEEPER_INTERVAL_MS` | `60000` | 60 s keeps the RPC use inside Alchemy's free tier. Windows are 15 min, so this is plenty |

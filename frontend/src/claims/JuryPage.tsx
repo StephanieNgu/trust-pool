@@ -80,6 +80,8 @@ export function JuryPage({ account, ready, overview, focusClaim, onAuthenticated
     const timer = window.setInterval(() => {
       // Refresh only once the last load is done (see ClaimDetail): on a slow RPC a new request would
       // discard the one still running.
+      // A hidden tab skips the refresh and catches up on the first tick after it is shown again.
+      if (document.hidden) return;
       if (!loadInFlight.current) setRefresh((value) => value + 1);
     }, 10_000);
     return () => window.clearInterval(timer);

@@ -3,12 +3,13 @@
 //   npm run chain         # terminal 1
 //   npm run deploy:local  # terminal 2
 //   npm run dev:backend   # terminal 3, http://localhost:3000/api/health
-import { Wallet, type Signer } from "ethers";
+import { JsonRpcProvider, Wallet, type Provider, type Signer } from "ethers";
 import { AccountStore } from "./accounts";
 import { createApp } from "./app";
 import { connectContracts, loadDeployment } from "./chain";
 import { HttpAiDetector, MetadataAiDetector, type AiImageDetector } from "./aiDetection";
 import { loadConfig } from "./config";
+import { BatchingRunner, hasMulticall3 } from "./multicall";
 import { RateLimitedProvider } from "./rpc";
 import { LocalEvidenceStore, loadOrCreateKeyFile, parseEvidenceKey } from "./evidence";
 import { Keeper } from "./keeper";
@@ -18,7 +19,10 @@ const LOCAL_CHAIN_ID = 31337n;
 async function main() {
   const config = loadConfig();
   const deployment = await loadDeployment(config.deploymentFile);
-  const provider = new RateLimitedProvider(config.rpcUrl, { maxConcurrency: config.rpcMaxConcurrency });
+  const provider = new RateLimitedProvider(config.rpcUrl, {
+    maxConcurrency: config.rpcMaxConcurrency,
+    fallbackUrl: config.rpcFallbackUrl,
+  });
 
   const { chainId } = await provider.getNetwork();
   if (chainId.toString() !== deployment.chainId) {
@@ -26,7 +30,26 @@ async function main() {
       `${config.rpcUrl} is chain ${chainId}, but ${config.deploymentFile} is for chain ${deployment.chainId}.`,
     );
   }
-  const contracts = connectContracts(deployment.addresses, provider);
+  // A fallback or logs RPC on another chain would answer with the wrong contracts' data.
+  for (const [name, url] of [["RPC_FALLBACK_URL", config.rpcFallbackUrl], ["LOGS_RPC_URL", config.logsRpcUrl]] as const) {
+    if (!url) continue;
+    const probe = new JsonRpcProvider(url);
+    try {
+      const other = (await probe.getNetwork()).chainId;
+      if (other !== chainId) throw new Error(`${name} is chain ${other}, but RPC_URL is chain ${chainId}.`);
+    } finally {
+      probe.destroy();
+    }
+  }
+  let logsProvider: Provider = provider;
+  if (config.logsRpcUrl) {
+    logsProvider = new RateLimitedProvider(config.logsRpcUrl, { maxConcurrency: config.rpcMaxConcurrency });
+    console.log(`Reading the account history's logs from ${new URL(config.logsRpcUrl).host}`);
+  }
+  // View calls go out in Multicall3 batches where it is deployed (Sepolia); a local chain reads as before.
+  const batching = config.multicall && (await hasMulticall3(provider));
+  if (batching) console.log("Batching contract reads through Multicall3");
+  const contracts = connectContracts(deployment.addresses, batching ? new BatchingRunner(provider) : provider);
   if ((await provider.getCode(deployment.addresses.claimManager)) === "0x") {
     throw new Error(`No ClaimManager at ${deployment.addresses.claimManager}. Was the chain restarted? Redeploy.`);
   }
@@ -69,7 +92,7 @@ async function main() {
   }
   const evidence = new LocalEvidenceStore(config.evidenceDir, evidenceKey, { aiDetectors });
   const accounts = new AccountStore(config.accountsDir);
-  const app = createApp({ deployment, provider, contracts, evidence, keeper, accounts, corsOrigin: config.corsOrigin, logBlockRange: config.logBlockRange, warmLogsEveryMs: chainId === LOCAL_CHAIN_ID ? null : 5 * 60_000, staticDir: config.staticDir });
+  const app = createApp({ deployment, provider, contracts, evidence, keeper, accounts, corsOrigin: config.corsOrigin, logBlockRange: config.logBlockRange, logsProvider, warmLogsEveryMs: chainId === LOCAL_CHAIN_ID ? null : 5 * 60_000, staticDir: config.staticDir });
 
   const server = app.listen(config.port, () => {
     console.log(`TrustPool backend on http://localhost:${config.port} (chain ${chainId}, ${config.rpcUrl})`);
@@ -87,6 +110,7 @@ async function main() {
     await keeper?.stop();
     server.close();
     provider.destroy();
+    if (logsProvider !== provider) logsProvider.destroy();
   };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);

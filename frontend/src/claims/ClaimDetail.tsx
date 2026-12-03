@@ -111,6 +111,8 @@ export function ClaimDetail({ claimId, account, tokenDecimals, tokenSymbol, enab
     const timer = window.setInterval(() => {
       // Refresh only once the last load is done. On a slow RPC a load can outlast the 10 s tick, and
       // a new request would discard the one still running, so the page never finished loading.
+      // A hidden tab skips the refresh and catches up on the first tick after it is shown again.
+      if (document.hidden) return;
       if (!loadInFlight.current) setRefresh((value) => value + 1);
     }, 10_000);
     return () => window.clearInterval(timer);

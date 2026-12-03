@@ -2,9 +2,12 @@
 // let the keeper select the jury, vote amounts with notes, accept the offer, and let the keeper pay.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { keccak256, ZeroHash } from "ethers";
+import { keccak256, ZeroHash, type TransactionRequest } from "ethers";
+import { connectContracts } from "../src/chain";
+import { BatchingRunner, MULTICALL3_ADDRESS, multicall3 } from "../src/multicall";
+import { getMemberView, getPoolView, listClaims } from "../src/protocol";
 import { Keeper } from "../src/keeper";
-import { PHOTO, photo, USDC, commit, increaseTime, payPremiums, reveal, setup, signerFor, testImei } from "./helpers";
+import { PHOTO, ethers, photo, USDC, commit, increaseTime, payPremiums, reveal, setup, signerFor, testImei } from "./helpers";
 
 describe("claim flow through the backend", () => {
   let t: Awaited<ReturnType<typeof setup>>;
@@ -470,5 +473,45 @@ describe("claim flow through the backend", () => {
     // The claimant can always read their own evidence.
     assert.equal((await getAs(`/api/evidence/${firstEvidence}`, claimant)).status, 200);
     assert.equal((await getAs(`/api/evidence/${secondEvidence}`, claimant)).status, 200);
+  });
+
+  // On Sepolia the backend reads through Multicall3 (see src/multicall.ts). The local chain has no
+  // Multicall3, so this provider plays its part, and the views read in batches must equal the direct ones.
+  it("reads the same claims, pool and members when reads are batched through Multicall3", async () => {
+    let multicalls = 0;
+    const real = ethers.provider;
+    const withMulticall = new Proxy(real, {
+      get(target, prop) {
+        if (prop === "call") {
+          return async (tx: TransactionRequest) => {
+            if (tx.to !== MULTICALL3_ADDRESS) return target.call(tx);
+            multicalls++;
+            const [calls] = multicall3.decodeFunctionData("aggregate3", tx.data as string);
+            const results = await Promise.all(
+              calls.map((c: { target: string; callData: string }) =>
+                target.call({ to: c.target, data: c.callData }).then(
+                  (returnData) => ({ success: true, returnData }),
+                  (err: { data?: string }) => ({ success: false, returnData: err?.data ?? "0x" }),
+                ),
+              ),
+            );
+            return multicall3.encodeFunctionResult("aggregate3", [results]);
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const batched = connectContracts(t.deployment.addresses, new BatchingRunner(withMulticall));
+
+    const direct = await listClaims(t.contracts);
+    assert.ok(direct.length >= 3, "the earlier tests filed claims");
+    assert.deepEqual(await listClaims(batched), direct);
+    assert.deepEqual(await getPoolView(batched), await getPoolView(t.contracts));
+    for (const holder of t.holders.slice(0, 5)) {
+      const address = await holder.getAddress();
+      assert.deepEqual(await getMemberView(batched, address), await getMemberView(t.contracts, address), address);
+    }
+    assert.ok(multicalls > 0, "reads went through Multicall3");
   });
 });

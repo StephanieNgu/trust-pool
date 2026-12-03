@@ -355,6 +355,8 @@ classifier service that takes the image bytes as the POST body and answers `{ "a
 |---|---|---|
 | `PORT` | `3000` | |
 | `RPC_URL` | `http://127.0.0.1:8545` | |
+| `RPC_FALLBACK_URL` | unset | Optional second RPC on the same chain (e.g. another free provider). A request `RPC_URL` rate-limits is tried there before backing off |
+| `MULTICALL` | `true` | Batch contract reads into one `eth_call` through Multicall3 where it is deployed (Sepolia). Has no effect on the local chain. `false` turns it off |
 | `DEPLOYMENT_FILE` | `deployments/localhost.json` | Written by `npm run deploy:local` |
 | `EVIDENCE_DIR` | `data/evidence` | |
 | `EVIDENCE_ENCRYPTION_KEY` | unset | 32 bytes as hex or base64. Required off the local chain |
@@ -362,6 +364,7 @@ classifier service that takes the image bytes as the POST body and answers `{ "a
 | `ACCOUNTS_DIR` | `data/accounts` | Sign-in sessions and member profiles |
 | `CORS_ORIGIN` | `*` | |
 | `LOG_BLOCK_RANGE` | unset (no limit) | Most blocks per `eth_getLogs` call. Set it on Sepolia to your RPC's cap (Alchemy free tier: `10`) |
+| `LOGS_RPC_URL` | unset | Optional RPC used only for the account history's `eth_getLogs`, e.g. one with a wider range than Alchemy's free tier. `LOG_BLOCK_RANGE` then applies to it |
 | `AI_DETECTOR_URL` | unset | Optional AI-image classifier; unset runs only the metadata check |
 | `AI_DETECTOR_API_KEY` | unset | Sent as a bearer token to the classifier |
 | `AI_DETECTOR_THRESHOLD` | `0.8` | Classifier probability at or above which an image is rejected |
