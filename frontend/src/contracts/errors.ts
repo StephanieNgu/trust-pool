@@ -127,8 +127,24 @@ function revertData(error: unknown, depth = 0): string | null {
   return null;
 }
 
-/** A plain sentence for a protocol revert, or null when the error is not one. */
+export const STALE_NONCE_MESSAGE =
+  "Your wallet is out of sync with the network: it reused a transaction number this account already used, " +
+  "usually because the same account sent a transaction from another wallet, browser or script. " +
+  "Check whether the last action went through by refreshing the page, then try again if it didn't.";
+
+/** True when the wallet or RPC rejected a transaction for a nonce that is already used ("nonce too low"). */
+export function isStaleNonce(error: unknown, depth = 0): boolean {
+  if (!error || depth > 4) return false;
+  if (typeof error === "string") return /nonce (has )?already (been )?used|nonce too low|nonce is too low/i.test(error);
+  if (typeof error !== "object") return false;
+  const record = error as Record<string, unknown>;
+  if (record.code === "NONCE_EXPIRED") return true;
+  return ["message", "shortMessage", "reason", "error", "info", "cause", "data"].some((key) => isStaleNonce(record[key], depth + 1));
+}
+
+/** A plain sentence for a protocol revert or a stale wallet nonce, or null when the error is neither. */
 export function contractErrorMessage(error: unknown): string | null {
+  if (isStaleNonce(error)) return STALE_NONCE_MESSAGE;
   const data = revertData(error);
   if (!data) return null;
   try {
